@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
-  loadProfiles, namespaceFor, newProfile, profileIssue, saveProfiles, snapshot, startRequest,
+  isVpcEndpoint, loadProfiles, namespaceFor, newProfile, profileIssue, saveProfiles, snapshot, startRequest,
   type Profile, type Request,
 } from './connect'
 
@@ -14,9 +14,9 @@ const en = {
   live: 'Consumer', watch: 'Watch', tap: 'Go tap', demo: 'Demo',
   name: 'Connection name', optional: 'Optional', deployment: 'Deployment', self: 'Self-hosted', cloud: 'Alibaba Cloud',
   endpoint: '5.x gRPC proxy endpoint', namespace: 'Namespace', inferred: 'From hostname',
-  user: 'Username', pass: 'Password', key: 'AccessKey ID', secret: 'AccessKey secret',
+  user: 'Username', pass: 'Password', key: 'Instance username', secret: 'Instance password',
   privacy: 'Enter both credentials or leave both blank. Credentials are never saved.',
-  cloudPrivacy: 'Use the credentials for your public endpoint. Credentials are never saved.',
+  cloudPrivacy: 'Use the RocketMQ 5.x instance credentials. For VPC identity authentication, leave both fields blank.',
   insecure: 'TLS is off. Only anonymous connections are allowed.',
   group: 'Consumer group', groupHint: 'Create a dedicated group with the MQSCOPE_ prefix first.',
   topic: 'Topic', tag: 'Tag', all: 'All tags', add: 'Add topic', drop: 'Remove topic',
@@ -31,7 +31,7 @@ const en = {
   storage: 'Cannot access saved connections on this device. You can still connect.',
   needName: 'Enter a name to save this connection.',
   duplicateName: 'Choose a different name or select the saved connection to update it.',
-  invalidCloud: 'Enter the public instance hostname and port, without a protocol.',
+  invalidCloud: 'Enter the instance hostname and port, without a protocol.',
   invalidEndpoint: 'Enter one gRPC proxy as host:port, without a protocol. Use a port from 1 to 65535.',
   invalidNamespace: 'Use up to 127 letters, digits, periods, underscores or hyphens for the namespace.',
   invalidGroup: 'Use MQSCOPE_ followed by 1–119 letters, digits, underscores or hyphens.',
@@ -49,9 +49,9 @@ const zh: typeof en = {
   live: '消费', watch: '只读', tap: 'Go 旁路', demo: '演示',
   name: '连接名称', optional: '选填', deployment: '部署方式', self: '自建', cloud: '阿里云',
   endpoint: '5.x gRPC 代理地址', namespace: '命名空间', inferred: '从域名自动提取',
-  user: '用户名', pass: '密码', key: 'AccessKey ID', secret: 'AccessKey Secret',
+  user: '用户名', pass: '密码', key: '实例用户名', secret: '实例密码',
   privacy: '用户名和密码请同时填写或同时留空。凭据不会保存。',
-  cloudPrivacy: '请填写公网接入点所需的凭据。凭据不会保存。',
+  cloudPrivacy: '请填写 RocketMQ 5.x 实例用户名和密码。VPC 已启用免密身份识别时可同时留空。',
   insecure: 'TLS 已关闭，仅允许匿名连接。',
   group: '消费组', groupHint: '请先创建以 MQSCOPE_ 开头的专用消费组。',
   topic: '主题', tag: '标签', all: '全部标签', add: '添加主题', drop: '移除主题',
@@ -66,7 +66,7 @@ const zh: typeof en = {
   storage: '无法访问本机保存的连接，仍可直接连接。',
   needName: '请填写要保存的连接名称。',
   duplicateName: '请更换名称，或选择已保存的同名连接进行更新。',
-  invalidCloud: '请填写实例的公网域名和端口，不含协议前缀。',
+  invalidCloud: '请填写实例域名和端口，不含协议前缀。',
   invalidEndpoint: '请按 host:port 格式填写一个 gRPC 代理地址，不含协议前缀。端口范围为 1 至 65535。',
   invalidNamespace: '命名空间最多 127 个字符，仅限英文字母、数字、点、下划线或短横线。',
   invalidGroup: '请以 MQSCOPE_ 开头，后接 1 至 119 个英文字母、数字、下划线或短横线。',
@@ -210,7 +210,8 @@ function start() {
   if (remote.value) {
     const issue = profileIssue(p)
     if (issue) return invalid(issue.field, issue.key)
-    if (p.tls && (p.cloud || username.value || password.value)) {
+    const requiresAuth = p.cloud && !isVpcEndpoint(p.endpoint)
+    if (p.tls && (requiresAuth || username.value || password.value)) {
       if (!/^[!-~]+$/.test(username.value) || /[,/]/.test(username.value)) return invalid('username', 'invalidUser')
       if (!password.value.trim() || /[\r\n\x00]/.test(password.value)) return invalid('password', 'invalidPass')
     }

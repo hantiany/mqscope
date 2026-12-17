@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  loadProfiles, newProfile, profileIssue, saveProfiles, snapshot, startRequest,
+  isVpcEndpoint, loadProfiles, newProfile, profileIssue, saveProfiles, snapshot, startRequest,
 } from '../src/connect.ts'
 
 function profile(overrides = {}) {
@@ -45,6 +45,15 @@ test('cloud profiles derive the namespace and enforce TLS', () => {
   }
   assert.equal(snapshot(profile({ namespace: ' manual ' })).namespace, 'manual')
   assert.equal(issue({ namespace: 'bad name' }), 'invalidNamespace')
+})
+
+test('cloud connection distinguishes VPC routing suffixes from the instance ID', () => {
+  const p = profile({ cloud: true, endpoint: 'rmq-example-vpc.region.example.invalid:8080' })
+  assert.equal(isVpcEndpoint(p.endpoint), true)
+  assert.equal(snapshot(p).namespace, 'rmq-example')
+  assert.equal(snapshot({ ...p, cloud: false, namespace: 'manual-vpc' }).namespace, 'manual-vpc')
+  assert.equal(isVpcEndpoint('rmq-example.region-vpc.example.invalid:8080'), false)
+  assert.equal(snapshot({ ...p, endpoint: 'rmq-example.region.example.invalid:8080' }).namespace, 'rmq-example')
 })
 
 test('a live group is dedicated and subscription errors identify the row', () => {

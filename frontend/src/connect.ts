@@ -29,8 +29,14 @@ export function newProfile(): Profile {
   }
 }
 
+export function isVpcEndpoint(endpoint: string): boolean {
+  return /^[^.]+-vpc[.]/i.test(endpoint.trim())
+}
+
 export function namespaceFor(p: Profile): string {
-  return p.cloud ? p.endpoint.trim().split(/[.:]/)[0] ?? '' : p.namespace.trim()
+  if (!p.cloud) return p.namespace.trim()
+  const label = p.endpoint.trim().split(/[.:]/)[0] ?? ''
+  return isVpcEndpoint(p.endpoint) ? label.slice(0, -4) : label
 }
 
 // Allowlist every field, including the fields inside each subscription.
