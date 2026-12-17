@@ -35,12 +35,22 @@ const raw = ref(false)
 const list = ref<HTMLElement>()
 const topicCounts = computed(() => {
   const counts = new Map(topics.value.map(item => [item,0]))
-  for (const e of rows.value) if (e.topic) counts.set(e.topic,(counts.get(e.topic) || 0)+1)
+  // Use arrival order so an alternating tap stream keeps the same legend.
+  for (let i = rows.value.length - 1; i >= 0; i--) {
+    const e = rows.value[i]
+    if (e.topic) counts.set(e.topic, (counts.get(e.topic) || 0) + 1)
+  }
   return counts
 })
 const names = computed(() => [...topicCounts.value.keys()])
 const palette = ['#3679ee','#0baf93','#9060e3','#e99235','#df5897','#5486a0','#c59d1e','#5660cb']
-const color = (s?:string) => palette[Math.max(0,names.value.indexOf(s || '')) % palette.length]
+function color(s = '') {
+  if (mode.value !== 'tap') return palette[Math.max(0, names.value.indexOf(s)) % palette.length]
+  // New topics may outlive the first event for an existing one in the buffer.
+  let hash = 0
+  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0
+  return palette[((hash ^ (hash >>> 16)) >>> 0) % palette.length]
+}
 const tags = computed(() => [...new Set(rows.value.map(e => e.tag).filter(Boolean) as string[])].sort())
 const matches = computed(() => rows.value.filter(e =>
   (!topic.value || topic.value === e.topic) && (!tag.value || e.tag === tag.value) &&
