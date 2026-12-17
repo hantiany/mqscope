@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix macOS packaging on Xcode versions that require the input file before the architecture list.
+
 ## 0.1.0
 
 First public preview of MQScope.

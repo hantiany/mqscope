@@ -19,7 +19,8 @@ app="MQScope.app"
 for input in dist/MQScope build/appicon.icns LICENSE THIRD_PARTY_NOTICES.txt; do
     [[ -f "$input" && ! -L "$input" && -s "$input" ]] || fail "expected a nonempty regular file at $input"
 done
-lipo -verify_arch "$arch" dist/MQScope || fail "the executable must support $arch"
+# Some Xcode versions parse every argument after -verify_arch as an architecture.
+lipo dist/MQScope -verify_arch "$arch" || fail "the executable must support $arch"
 for output in "dist/$app" "dist/$archive"; do
     [[ ! -L "$output" ]] || fail "refusing to replace a symbolic link at $output"
 done
