@@ -1,0 +1,17 @@
+/frontend/node_modules/
+/frontend/dist/
+/frontend/wailsjs/
+/dist/
+/bin/
+/mqscope
+/mqscope.exe
+.env
+.env.*
+*.pem
+*.key
+*.log
+.DS_Store
+*.local
+.vscode/
+.idea/
+coverage.out
